@@ -1,0 +1,23 @@
+<section class="status-card">
+  <h2>System Status</h2>
+  <p>
+    API:
+    <span
+      class="badge"
+      data-testid="api-status"
+      [class.healthy]="apiStatus === 'Healthy'"
+      [class.unhealthy]="apiStatus === 'Unhealthy'"
+    >{{apiStatus}}</span>
+  </p>
+
+  <p class="api-url" data-testid="api-url">{{apiBaseUrl}}</p>
+
+  @if(lastCheckedAt){
+    <p class="checked-at">Last checked: {{ lastCheckedAt | date: 'HH:mm:ss' }}</p>
+  }
+
+  <button type="button" data-testid="check-button" (click)="checkHealth()" [disabled]="apiStatus==='Checking'">
+    Check again
+  </button>
+
+</section>
