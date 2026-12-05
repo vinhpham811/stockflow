@@ -10,6 +10,51 @@ services:
       - "1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
+      
+      
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.api
+    container_name: stockflow-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development       # để bật Swagger khi chạy local
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=StockFlowDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;"
+      Jwt__SecretKey: ${JWT_SECRET_KEY}
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD}
+      Cors__AllowedOrigins__0: http://localhost:8080
+    ports:
+      - "5000:8080"
+    depends_on:
+      - sqlserver
+    restart: on-failure    # SQL Server khởi động chậm → API lỗi lần đầu thì tự chạy lại
+
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    container_name: stockflow-worker
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=StockFlowDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;"
+    ports:
+      - "5080:8080"
+    depends_on:
+      - sqlserver
+    restart: on-failure
+    
+  web:
+    build:
+      context: ./frontend
+    container_name: stockflow-web
+    environment:
+      API_BASE_URL: http://localhost:5000   
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
-  sqlserver-data:
+  sqlserver-data: 

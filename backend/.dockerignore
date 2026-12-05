@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+**/coverage/
+tests/
+
+# KHÔNG đưa file chứa mật khẩu vào image
+**/appsettings.Development.json
+**/appsettings.Local.json

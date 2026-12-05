@@ -1,0 +1,24 @@
+# ========== Giai đoạn 1: Build ==========
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY global.json ./
+COPY src/StockFlow.Domain/StockFlow.Domain.csproj                 src/StockFlow.Domain/
+COPY src/StockFlow.Application/StockFlow.Application.csproj       src/StockFlow.Application/
+COPY src/StockFlow.Infrastructure/StockFlow.Infrastructure.csproj src/StockFlow.Infrastructure/
+COPY src/StockFlow.Worker/StockFlow.Worker.csproj                 src/StockFlow.Worker/
+RUN dotnet restore src/StockFlow.Worker/StockFlow.Worker.csproj
+
+
+COPY src/ src/
+RUN dotnet publish src/StockFlow.Worker/StockFlow.Worker.csproj -c Release -o /app/publish --no-restore
+
+# ========== Giai đoạn 2: Runtime ==========
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+
+USER $APP_UID
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "StockFlow.Worker.dll"]
