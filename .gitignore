@@ -8,6 +8,8 @@ TestResults/
 coverage/
 *.coverage
 coverage.cobertura.xml
+**/coverage.json
+**/coverage.cobertura.xml
 
 # Secrets - KHÔNG commit
 appsettings.Development.json

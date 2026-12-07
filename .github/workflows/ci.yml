@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  
+concurrency:
+  group: ci-{{ github.ref }}
+  cancel-in-progress: true
+  
+jobs:
+  backend-unit:
+    name: Backend unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json-file
+          
+      - name: Domain tests + coverage gate 85%
+        run: >
+          dotnet test tests/StockFlow.Domain.Tests
+          /p:CollectCoverage=true
+          "/p:Include=[StockFlow.Domain]*"
+          /p:Threshold=85 /p:ThresholdType=line /p:ThresholdStat=total
+          
+      - name: Application tests + coverage gate 85%
+        run: > 
+          dotnet test tests/StockFlow.Application.Tests
+          /p:CollectCoverage=true
+          "/p:Include=[StockFlow.Application]*"
+          /p:Threshold=85 /p:ThresholdType=line /p:ThresholdStat=total
+  
+  backend-integration:
+    name: Backend integration tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+        
+    steps:
+      - uses: actions/checkout@v4
+        
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+            
+      - name: Integration tests (Testcontainers)
+        run: dotnet test tests/StockFlow.Infrastructure.IntegrationTests
+  
+  
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-dotnet@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+          
+      - run: npm ci 
+      
+      - name: Jest + coverage gate 85% (jest.config.js)
+        run: npx jest --coverage --ci 

@@ -10,6 +10,7 @@ namespace StockFlow.Domain.Tests.Products
 {
     public class SkuTests
     {
+        [Fact]
         public void Create_ShouldTrimAndUpperCase()
         {
             var sku = Sku.Create("  lap-001 ");
