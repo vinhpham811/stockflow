@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\src\StockFlow.Infrastructure\StockFlow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\StockFlow.Infrastructure\StockFlow.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

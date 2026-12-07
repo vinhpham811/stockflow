@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   
 concurrency:
-  group: ci-{{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
   
 jobs:
@@ -21,7 +21,7 @@ jobs:
       
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: backend/global.json-file
+          global-json-file: backend/global.json
           
       - name: Domain tests + coverage gate 85%
         run: >
@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm

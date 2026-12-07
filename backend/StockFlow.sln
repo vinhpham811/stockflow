@@ -21,7 +21,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockFlow.Domain.Tests", "t
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockFlow.Application.Tests", "tests\StockFlow.Application.Tests\StockFlow.Application.Tests.csproj", "{7F6CF0C7-220C-42FE-BFD5-58CFBB35449B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockFlow.Infrastructure.IntegrationTests", "StockFlow.Infrastructure.IntegrationTests\StockFlow.Infrastructure.IntegrationTests.csproj", "{250CB3F6-09FB-4A2A-B736-4999975ED02C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StockFlow.Infrastructure.IntegrationTests", "tests\StockFlow.Infrastructure.IntegrationTests\StockFlow.Infrastructure.IntegrationTests.csproj", "{09962537-7FF1-4969-98FD-79C99DCC9DFF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -57,10 +57,10 @@ Global
 		{7F6CF0C7-220C-42FE-BFD5-58CFBB35449B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7F6CF0C7-220C-42FE-BFD5-58CFBB35449B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7F6CF0C7-220C-42FE-BFD5-58CFBB35449B}.Release|Any CPU.Build.0 = Release|Any CPU
-		{250CB3F6-09FB-4A2A-B736-4999975ED02C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{250CB3F6-09FB-4A2A-B736-4999975ED02C}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{250CB3F6-09FB-4A2A-B736-4999975ED02C}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{250CB3F6-09FB-4A2A-B736-4999975ED02C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{09962537-7FF1-4969-98FD-79C99DCC9DFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{09962537-7FF1-4969-98FD-79C99DCC9DFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{09962537-7FF1-4969-98FD-79C99DCC9DFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{09962537-7FF1-4969-98FD-79C99DCC9DFF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -73,7 +73,7 @@ Global
 		{1ADFC3AB-A0B2-491B-84C3-B0ECEDCDCFF7} = {7E5A87CE-E13D-41AA-8622-F97E888DDB0F}
 		{78EE508C-0352-4CE3-B573-A5851BDAA3FD} = {3720A47E-6AEA-41A3-9BFC-2C56DC259B7C}
 		{7F6CF0C7-220C-42FE-BFD5-58CFBB35449B} = {3720A47E-6AEA-41A3-9BFC-2C56DC259B7C}
-		{250CB3F6-09FB-4A2A-B736-4999975ED02C} = {3720A47E-6AEA-41A3-9BFC-2C56DC259B7C}
+		{09962537-7FF1-4969-98FD-79C99DCC9DFF} = {3720A47E-6AEA-41A3-9BFC-2C56DC259B7C}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {20F378A4-A736-4AFC-8F96-F84B18DBA2C7}
