@@ -45,12 +45,12 @@ jobs:
         
       - name: Build and push api
         run: |
-          docker build -t backend/Dockerfile.api -t $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG backend
+          docker build -f backend/Dockerfile.api -t $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG backend
           docker push $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG
           
       - name: Build and push worker
         run: |
-          docker build -t backend/Dockerfile.worker -t $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG backend
+          docker build -f backend/Dockerfile.worker -t $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG backend
           docker push $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG
           
       - name: Build and push web
@@ -91,7 +91,7 @@ jobs:
       - name: Strip USE line from SQL scripts (Azure SQL does not allow it)
         run: |
           mkdir -p "$RUNNER_TEMP/sql"
-          for f in 02_create_tables.sql 03_create_procedures.sql 04_seed_data.sql; doc
+          for f in 02_create_tables.sql 03_create_procedures.sql 04_seed_data.sql; do
             sed -E '1s/^\xEF\xBB\xBF//; /^[[:space:]]*USE[[:space:]]+StockFlowDb[[:space:]]*;?[[:space:]]*$/Id' "database/$f" > "$RUNNER_TEMP/sql/$f"
           done
           if grep -Eiq '^[[:space:]]*USE[[:space:]]' "$RUNNER_TEMP"/sql/*.sql; then
