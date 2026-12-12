@@ -37,7 +37,7 @@ jobs:
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subcription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           
           
       - name: Login to ACR
@@ -45,17 +45,17 @@ jobs:
         
       - name: Build and push api
         run: |
-          docker build -f backend/Dockerfile.api -t $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG backend
+          docker build -t backend/Dockerfile.api -t $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG backend
           docker push $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG
           
       - name: Build and push worker
         run: |
-          docker build -f backend/Dockerfile.worker -t $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG backend
+          docker build -t backend/Dockerfile.worker -t $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG backend
           docker push $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG
           
       - name: Build and push web
         run: |
-          docker build -f $ACR_NAME.azurecr.io/stockflow-web:$IMAGE_TAG frontend
+          docker build -t $ACR_NAME.azurecr.io/stockflow-web:$IMAGE_TAG frontend
           docker push $ACR_NAME.azurecr.io/stockflow-web:$IMAGE_TAG
           
   database:  
@@ -68,7 +68,7 @@ jobs:
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subcription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           
       - name: Open SQL firewall for this runner
         run: |
@@ -81,7 +81,7 @@ jobs:
       - name: Build connection string
         env: 
           SQL_USER: ${{ secrets.AZURE_SQL_ADMIN }}
-          SQL_PASSWORD: ${{ secrets. AZURE_SQL_PASSWORD }}
+          SQL_PASSWORD: ${{ secrets.AZURE_SQL_PASSWORD }}
         run: |
           CONN="Server=tcp:$SQL_SERVER.database.windows.net,1433;Initial Catalog=$SQL_DATABASE;User ID=$SQL_USER;Password=$SQL_PASSWORD;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;"
           echo "::add-mask::$CONN"
@@ -91,7 +91,7 @@ jobs:
       - name: Strip USE line from SQL scripts (Azure SQL does not allow it)
         run: |
           mkdir -p "$RUNNER_TEMP/sql"
-          for f in 02_create_tables.sql 03_create_procedures.sql 04_seed_data.sql; docker
+          for f in 02_create_tables.sql 03_create_procedures.sql 04_seed_data.sql; doc
             sed -E '1s/^\xEF\xBB\xBF//; /^[[:space:]]*USE[[:space:]]+StockFlowDb[[:space:]]*;?[[:space:]]*$/Id' "database/$f" > "$RUNNER_TEMP/sql/$f"
           done
           if grep -Eiq '^[[:space:]]*USE[[:space:]]' "$RUNNER_TEMP"/sql/*.sql; then
@@ -116,7 +116,7 @@ jobs:
           connection-string: ${{ env.SQL_CONN }}
           path: ${{ runner.temp }}/sql/04_seed_data.sql
           
-      - uses: action/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           global-json-file: backend/global.json
           
@@ -127,11 +127,11 @@ jobs:
         working-directory: backend
         env:
           ConnectionStrings__Default: ${{ env.SQL_CONN}}
-          JWT__SecretKey: design-time-only-not-a-real-secret-0123456789abcdef
+          Jwt__SecretKey: design-time-only-not-a-real-secret-0123456789abcdef
         run: >
           dotnet ef database update
           --project src/StockFlow.Infrastructure
-          --startup-project src/Stockflow.Api
+          --startup-project src/StockFlow.Api
           --connection "$SQL_CONN"
           
           
@@ -140,7 +140,7 @@ jobs:
         run: |
           az sql server firewall-rule delete \
             --resource-group $RESOURCE_GROUP --server $SQL_SERVER \
-            --name gh-runner-${{ github.run_id }} || True
+            --name gh-runner-${{ github.run_id }} || true
   
   deploy:
     name: Deploy and smoke test
@@ -180,9 +180,9 @@ jobs:
             done
             return 1
           }
-          API_HOST=$(az webapp show -g $RESOURCE_GROUP -n $API_APP --query defaultHostName -o tvs)
+          API_HOST=$(az webapp show -g $RESOURCE_GROUP -n $API_APP --query defaultHostName -o tsv)
           WORKER_HOST=$(az webapp show -g $RESOURCE_GROUP -n $WORKER_APP --query defaultHostName -o tsv)
-          WEB_HOST=$(az webapp show -g $RESOURCE_GROUP -n $WEB_APP --query defaultHostName -o tsv
+          WEB_HOST=$(az webapp show -g $RESOURCE_GROUP -n $WEB_APP --query defaultHostName -o tsv)
           wait_for "https://$API_HOST/health/ready"
           wait_for "https://$WORKER_HOST/health/ready"
           wait_for "https://$WEB_HOST/config.json"
