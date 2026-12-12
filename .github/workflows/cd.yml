@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
-  workflow_dispath:
+  workflow_dispatch:
  
  
 concurrency:
