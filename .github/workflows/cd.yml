@@ -1,0 +1,190 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispath:
+ 
+ 
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+  
+permissions:
+  id-token: write
+  contents: read
+  
+env:
+  ACR_NAME: stockflowacr4821
+  RESOURCE_GROUP: rg-stockflow
+  SQL_SERVER: sql-stockflow-4821
+  SQL_DATABASE: stockflow
+  API_APP: api-stockflow-4821
+  WORKER_APP: worker-stockflow-4821
+  WEB_APP: web-stockflow-4821
+  IMAGE_TAG: ${{ github.sha }}
+  
+jobs:
+  build-push:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subcription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          
+          
+      - name: Login to ACR
+        run: az acr login --name $ACR_NAME
+        
+      - name: Build and push api
+        run: |
+          docker build -f backend/Dockerfile.api -t $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG backend
+          docker push $ACR_NAME.azurecr.io/stockflow-api:$IMAGE_TAG
+          
+      - name: Build and push worker
+        run: |
+          docker build -f backend/Dockerfile.worker -t $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG backend
+          docker push $ACR_NAME.azurecr.io/stockflow-worker:$IMAGE_TAG
+          
+      - name: Build and push web
+        run: |
+          docker build -f $ACR_NAME.azurecr.io/stockflow-web:$IMAGE_TAG frontend
+          docker push $ACR_NAME.azurecr.io/stockflow-web:$IMAGE_TAG
+          
+  database:  
+    name: Prepare Azure SQL 
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subcription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          
+      - name: Open SQL firewall for this runner
+        run: |
+          IP=$(curl -s https://api.ipify.org)
+          az sql server firewall-rule create \
+            --resource-group $RESOURCE_GROUP --server $SQL_SERVER \
+            --name gh-runner-${{ github.run_id }} \
+            --start-ip-address $IP --end-ip-address $IP
+            
+      - name: Build connection string
+        env: 
+          SQL_USER: ${{ secrets.AZURE_SQL_ADMIN }}
+          SQL_PASSWORD: ${{ secrets. AZURE_SQL_PASSWORD }}
+        run: |
+          CONN="Server=tcp:$SQL_SERVER.database.windows.net,1433;Initial Catalog=$SQL_DATABASE;User ID=$SQL_USER;Password=$SQL_PASSWORD;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;"
+          echo "::add-mask::$CONN"
+          echo "SQL_CONN=$CONN" >> "$GITHUB_ENV"
+          
+      
+      - name: Strip USE line from SQL scripts (Azure SQL does not allow it)
+        run: |
+          mkdir -p "$RUNNER_TEMP/sql"
+          for f in 02_create_tables.sql 03_create_procedures.sql 04_seed_data.sql; docker
+            sed -E '1s/^\xEF\xBB\xBF//; /^[[:space:]]*USE[[:space:]]+StockFlowDb[[:space:]]*;?[[:space:]]*$/Id' "database/$f" > "$RUNNER_TEMP/sql/$f"
+          done
+          if grep -Eiq '^[[:space:]]*USE[[:space:]]' "$RUNNER_TEMP"/sql/*.sql; then
+            echo "Vẫn còn lệnh USE trong script"; exit 1
+          fi
+          
+      - name: Run 02_create_tables.sql
+        uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ env.SQL_CONN }}
+          path: ${{ runner.temp }}/sql/02_create_tables.sql
+          
+      - name: Run 03_create_procedures.sql 
+        uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ env.SQL_CONN }}
+          path: ${{ runner.temp }}/sql/03_create_procedures.sql
+          
+      - name: Run 04_seed_data.sql
+        uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ env.SQL_CONN }}
+          path: ${{ runner.temp }}/sql/04_seed_data.sql
+          
+      - uses: action/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+          
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version 8.0.11
+        
+      - name: EF migrations
+        working-directory: backend
+        env:
+          ConnectionStrings__Default: ${{ env.SQL_CONN}}
+          JWT__SecretKey: design-time-only-not-a-real-secret-0123456789abcdef
+        run: >
+          dotnet ef database update
+          --project src/StockFlow.Infrastructure
+          --startup-project src/Stockflow.Api
+          --connection "$SQL_CONN"
+          
+          
+      - name: Close SQL firewall
+        if: always()
+        run: |
+          az sql server firewall-rule delete \
+            --resource-group $RESOURCE_GROUP --server $SQL_SERVER \
+            --name gh-runner-${{ github.run_id }} || True
+  
+  deploy:
+    name: Deploy and smoke test
+    runs-on:  ubuntu-latest
+    needs: [build-push, database]
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          
+      - name: Point Web Apps to the new images
+        run: |
+          set -e
+          deploy() {
+            az webapp config set \
+              --resource-group $RESOURCE_GROUP --name "$1" \
+              --linux-fx-version "DOCKER|$ACR_NAME.azurecr.io/$2:$IMAGE_TAG" \
+              --generic-configurations '{"acrUseManagedIdentityCreds": true}' -o none
+            az webapp config appsettings set \
+              --resource-group $RESOURCE_GROUP --name "$1" \
+              --settings WEBSITES_PORT=$3 -o none
+          }
+          deploy $API_APP stockflow-api 8080
+          deploy $WORKER_APP stockflow-worker 8080
+          deploy $WEB_APP stockflow-web 80
+          
+      - name: Smoke test
+        run: |
+          wait_for() {
+            for i in $(seq 1 36); do 
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$1" || true)
+              echo "$1 -> $code"
+              [ "$code" = "200" ] && return 0
+              sleep 10
+            done
+            return 1
+          }
+          API_HOST=$(az webapp show -g $RESOURCE_GROUP -n $API_APP --query defaultHostName -o tvs)
+          WORKER_HOST=$(az webapp show -g $RESOURCE_GROUP -n $WORKER_APP --query defaultHostName -o tsv)
+          WEB_HOST=$(az webapp show -g $RESOURCE_GROUP -n $WEB_APP --query defaultHostName -o tsv
+          wait_for "https://$API_HOST/health/ready"
+          wait_for "https://$WORKER_HOST/health/ready"
+          wait_for "https://$WEB_HOST/config.json"
+          curl -s "https://$WEB_HOST/config.json" | grep -q "$API_HOST"
+   
