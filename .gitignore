@@ -29,6 +29,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
+# Git merge backup
+*.orig
 # Git mergetool temp files
 *_BACKUP_*
 *_BASE_*
