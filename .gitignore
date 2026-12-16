@@ -31,3 +31,8 @@ Thumbs.db
 
 # Git merge backup
 *.orig
+# Git mergetool temp files
+*_BACKUP_*
+*_BASE_*
+*_LOCAL_*
+*_REMOTE_*
