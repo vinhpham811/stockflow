@@ -28,3 +28,9 @@ npm-debug.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Git mergetool temp files
+*_BACKUP_*
+*_BASE_*
+*_LOCAL_*
+*_REMOTE_*
